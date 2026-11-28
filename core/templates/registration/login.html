@@ -6,8 +6,8 @@
     <h1 class="h4 mb-3">ورود</h1>
     <div id="apiMessages" class="alert alert-danger small d-none"></div>
     <form id="loginForm">
-      <div class="mb-3"><label class="form-label">شماره موبایل</label>
-        <input type="text" class="form-control" name="phone" required></div>
+      <div class="mb-3"><label class="form-label">ایمیل</label>
+        <input type="email" class="form-control" name="email" required></div>
       <div class="mb-3"><label class="form-label">رمز عبور</label>
         <input type="password" class="form-control" name="password" required></div>
       <button type="submit" class="btn btn-primary w-100">ورود</button>
@@ -36,7 +36,7 @@ $(function () {
       method: 'POST',
       contentType: 'application/json',
       data: JSON.stringify({
-        phone: $('input[name=phone]').val(),
+        email: $('input[name=email]').val(),
         password: $('input[name=password]').val()
       })
     })
@@ -44,7 +44,7 @@ $(function () {
       // توکن را نگه می‌داریم؛ base.html از همین کلیدها استفاده می‌کند
       localStorage.setItem('rs_access', res.access);
       localStorage.setItem('rs_refresh', res.refresh);
-      localStorage.setItem('rs_user', $('input[name=phone]').val());
+      localStorage.setItem('rs_user', $('input[name=email]').val());
       {% comment %} window.location.href = '/'; {% endcomment %}
     })
     .fail(function (xhr) {

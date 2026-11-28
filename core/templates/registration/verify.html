@@ -4,7 +4,7 @@
 <section class="hero">
   <div class="container">
     <h1 class="display-6 fw-bold text-white">Verify Your Account</h1>
-    <p class="text-white-50 mb-0">Confirm your phone number to get a verification email</p>
+    <p class="text-white-50 mb-0">Confirm your email to get a verification email</p>
   </div>
 </section>
 
@@ -26,22 +26,22 @@
           <div class="alert alert-warning">JavaScript is required to send the verification email.</div>
         </noscript>
 
-        <!-- api.js (initVerify) handles submit: POST {phone} to API.verify -->
+        <!-- api.js (initVerify) handles submit: POST {email} to API.verify -->
         <form id="verifyForm" novalidate>
           <div class="mb-3">
-            <label for="phone" class="form-label">Phone Number</label>
+            <label for="email" class="form-label">Email</label>
             <input
-              type="tel"
+              type="email"
               class="form-control"
-              id="phone"
-              name="phone"
-              placeholder="09123456789"
-              inputmode="tel"
-              autocomplete="tel"
+              id="email"
+              name="email"
+              placeholder="user@example.com"
+              inputmode="email"
+              autocomplete="email"
               required
               autofocus
             >
-            <div class="form-text">Use the phone number you registered with.</div>
+            <div class="form-text">Use the email you registered with.</div>
           </div>
 
           <button type="submit" class="btn btn-primary w-100">
@@ -61,12 +61,12 @@
 </div>
 
 <script>
-  // Prefill the phone field with the logged-in user's number (stored by api.js after login).
+  // Prefill the email field with the logged-in user's email (stored by api.js after login).
   // Runs after all scripts are loaded, so ReservationAPI from api.js is available.
   document.addEventListener('DOMContentLoaded', function () {
-    var phone = document.getElementById('phone');
+    var email = document.getElementById('email');
     var user = window.ReservationAPI && window.ReservationAPI.Auth.user();
-    if (phone && user && user.phone && !phone.value) phone.value = user.phone;
+    if (email && user && user.email && !email.value) email.value = user.email;
   });
 </script>
 {% endblock %}

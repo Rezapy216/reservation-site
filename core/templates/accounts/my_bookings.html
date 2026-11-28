@@ -16,8 +16,8 @@
         {% elif b.status == "cancelled" %}<span class="badge text-bg-secondary">Cancelled</span>
         {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
         {% if b.status != "cancelled" %}
-        <form method="post" action="{% url 'cancel_booking' b.pk %}" class="d-inline"
-              onsubmit="return confirm('Cancel this booking?')">{% csrf_token %}
+        {% comment %} <form method="post" action="{% url 'cancel_booking' b.pk %}" class="d-inline"
+              onsubmit="return confirm('Cancel this booking?')">{% csrf_token %} {% endcomment %}
           <button class="btn btn-sm btn-outline-danger ms-2">Cancel</button>
         </form>
         {% endif %}
@@ -25,7 +25,7 @@
     </div>
   </div>
   {% empty %}
-  <div class="alert alert-info">You have no bookings yet. <a href="{% url 'room_list' %}">Browse rooms</a></div>
+  <div class="alert alert-info">You have no bookings yet. <a href="{% url 'rooms:room-list' %}">Browse rooms</a></div>
   {% endfor %}
 </div>
 {% endblock %}
