@@ -101,7 +101,7 @@
       localStorage.setItem(KEY.access, data.access);
       if (data.refresh) localStorage.setItem(KEY.refresh, data.refresh);
       if (data.user !== undefined) {
-        localStorage.setItem(KEY.user, JSON.stringify({ id: data.user, phone: data.phone }));
+        localStorage.setItem(KEY.user, JSON.stringify({ id: data.user, phone: data.phone, email: data.email }));
       }
     },
     clear: function () {
@@ -444,7 +444,7 @@
       var $btn = $f.find('[type=submit]').prop('disabled', true);
       request({
         url: API.login, method: 'POST',
-        data: { phone: $f.find('[name=phone]').val(), password: $f.find('[name=password]').val() }
+        data: { email: $f.find('[name=email]').val(), password: $f.find('[name=password]').val() }
       }).done(function (data) {
         Auth.clear();   // remove the previous user's tokens first
         Auth.save(data);
@@ -463,7 +463,7 @@
       e.preventDefault();
       var $btn = $f.find('[type=submit]').prop('disabled', true);
       var body = {};
-      $.each(['phone', 'name', 'password', 'confirm_password'], function (_, n) {
+      $.each(['phone', 'email', 'name', 'password', 'confirm_password'], function (_, n) {
         body[n] = $f.find('[name=' + n + ']').val();
       });
       request({ url: API.register, method: 'POST', data: body }).done(function () {
@@ -488,7 +488,7 @@
     $f.on('submit', function (e) {
       e.preventDefault();
       var $btn = $f.find('button[type=submit]').prop('disabled', true);
-      request({ url: API.verify, method: 'POST', data: { phone: $.trim($('#phone').val()) } })
+      request({ url: API.verify, method: 'POST', data: { email: $.trim($('#email').val()) } })
         .done(function (d) {
           alertBox('success', (d && (d.detail || d.message)) || 'Verification email sent. Check your inbox.');
           $btn.prop('disabled', false);
@@ -507,7 +507,7 @@
     $('.js-auth-only').toggleClass('d-none', !logged);
     $('.js-guest-only').toggleClass('d-none', logged);
     var u = Auth.user();
-    if (logged) $('.js-username').text(u && u.phone ? u.phone : 'Account');
+    if (logged) $('.js-username').text(u && (u.email || u.phone) ? (u.email || u.phone) : 'Account');
   }
 
   // ---------------------------------------------------------------- boot
