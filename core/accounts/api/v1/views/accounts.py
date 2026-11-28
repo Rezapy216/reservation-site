@@ -135,8 +135,8 @@ class ActivationResendApiView(generics.GenericAPIView):
         email_obj = EmailMessage(
             'email/activation_email.tpl',
             {'token': token},
-            '9123456789',
-            to=[user_obj.phone],    
+            'admin@admin.com',
+            to=[user_obj.email],    
         ) 
         
         EmailThread(email_obj).start()
