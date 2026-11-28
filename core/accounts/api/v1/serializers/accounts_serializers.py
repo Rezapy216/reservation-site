@@ -56,12 +56,12 @@ class ChangePasswordSerializer(serializers.Serializer):
         return super().validate(attrs)
 
 class ActivationResendSerializer(serializers.Serializer):
-    phone = serializers.CharField(max_length=11 ,required=True)
+    email = serializers.EmailField(required=True)
     def validate(self, attrs):
-        phone = attrs.get('phone')
+        email = attrs.get('email')
         
         try:
-            user_obj = User.objects.get(phone=phone)
+            user_obj = User.objects.get(email=email)
         except User.DoesNotExist:
             raise serializers.ValidationError({'details': 'user dose not exist'})
         
