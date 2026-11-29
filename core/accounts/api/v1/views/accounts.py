@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.conf import settings
 
 from rest_framework import permissions, status, views, generics
@@ -44,9 +44,8 @@ class RegistrationView(generics.GenericAPIView):
             EmailThread(email_obj).start()
 
             return Response({'detail': {
-                '''a verification emil sended to your email pleas check your email\n
-                for booking or hosting a room please verify your account
-                ''',
+                "a verification emil sended to your email pleas check your email\
+for booking or hosting a room please verify your account",
                 # data
                 }
             },
@@ -111,15 +110,15 @@ class ActivationApiView(views.APIView):
             return Response(
                 {"details": "Token is not valid"}, status=status.HTTP_400_BAD_REQUEST
             )
-
-        user_obj = User.objects.get(pk=user_id)
+        
+        user_obj = get_object_or_404(User, pk=user_id)
         if not user_obj.is_verified:
             user_obj.is_verified = True
             user_obj.save()
         else:
             return Response({"details": "user is already verified"})
 
-        return Response({"confirmed": token})
+        return redirect(to='accounts:my-profile')
 
 
 class ActivationResendApiView(generics.GenericAPIView):
