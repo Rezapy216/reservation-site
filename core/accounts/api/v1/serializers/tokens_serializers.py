@@ -25,6 +25,9 @@ class CustomAuthTokenSerializer(serializers.Serializer):
         password = attrs.get("password")
 
         if username and password:
+            
+            username = username.strip().lower()
+            
             user = authenticate(
                 request=self.context.get("request"),
                 username=username,
@@ -51,6 +54,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
 
+        attrs["email"] = attrs["email"].strip().lower()   
+        
         validated_data = super().validate(attrs)
         validated_data["phone"] = self.user.phone
         validated_data["email"] = self.user.email
