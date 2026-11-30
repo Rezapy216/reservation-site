@@ -11,9 +11,7 @@ services:
     ports:
       - "8000:8000"
     
-    environment:
-      - SECRET_KEY=test
-      - DEBUG=True
+    env_file: core/.env
   
   smtp4dev:
     image: rnwood/smtp4dev:v3
