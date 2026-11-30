@@ -26,8 +26,6 @@ class CustomUserManager(BaseUserManager):
 
         phone_validator(phone)
 
-        if extra_fields.get("email"):
-            extra_fields["email"] = self.normalize_email(extra_fields["email"])
         if not email:
             raise ValueError(_("The email must be set"))
         email = self.normalize_email(email).lower()
@@ -53,7 +51,7 @@ class CustomUserManager(BaseUserManager):
             raise ValueError(_("Superuser must have is_staff=True."))
         if extra_fields.get("is_superuser") is not True:
             raise ValueError(_("Superuser must have is_superuser=True."))
-        return self.create_user(email, password, **extra_fields)
+        return self.create_user(phone, email, password, **extra_fields)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -73,7 +71,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = CustomUserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["name"]
+    REQUIRED_FIELDS = ["name", "phone"]
 
     def __str__(self):
         return self.name
