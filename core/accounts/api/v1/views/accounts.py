@@ -148,23 +148,3 @@ class ActivationResendApiView(generics.GenericAPIView):
     def get_token_for_user(self, user):
         refresh = RefreshToken.for_user(user)
         return str(refresh.access_token)
-
-
-class TestSendEmail(generics.GenericAPIView):
-    serializer_class = None
-
-    def get(self, request):
-        phone = "09123456789"
-        user_obj = get_object_or_404(User, phone=phone)
-        token = self.get_tokens_for_user(user_obj)
-        email_obj = EmailMessage(
-            "email/hello.tpl", {"token": token}, "9123456789", to=["09123456789"]
-        )
-
-        EmailThread(email_obj).start()
-
-        return Response("email sent")
-
-    def get_tokens_for_user(self, user):
-        refresh = RefreshToken.for_user(user)
-        return str(refresh.access_token)
