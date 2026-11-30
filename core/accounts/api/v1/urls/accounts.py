@@ -8,7 +8,6 @@ from rest_framework_simplejwt.views import (
 from .. import views
 
 urlpatterns = [
-    path("email_test", views.TestSendEmail.as_view(), name="send-email"),
     path("registration/", views.RegistrationView.as_view(), name="registration"),
     path(
         "activation/confirm/<str:token>",
