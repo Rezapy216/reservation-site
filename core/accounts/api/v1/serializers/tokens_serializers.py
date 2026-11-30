@@ -9,7 +9,6 @@ User = get_user_model()
 
 
 class CustomAuthTokenSerializer(serializers.Serializer):
-    phone = serializers.CharField(label=_("Phone"), write_only=True)
     email = serializers.CharField(label=_("Email"), write_only=True)
     
     password = serializers.CharField(
@@ -43,7 +42,7 @@ class CustomAuthTokenSerializer(serializers.Serializer):
             if not user.is_verified:
                 raise serializers.ValidationError({"details": "user is not verified"})
         else:
-            msg = _('Must include "phone" and "password".')
+            msg = _('Must include "email" and "password".')
             raise serializers.ValidationError(msg, code="authorization")
 
         attrs["user"] = user
