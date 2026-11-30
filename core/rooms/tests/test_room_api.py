@@ -18,6 +18,7 @@ def api_client():
 def common_test_user():
     user = User.objects.create_user(
         phone='09129129120',
+        email='testing@gamil.com',
         password='reza1385',
         is_verified=True
     )
