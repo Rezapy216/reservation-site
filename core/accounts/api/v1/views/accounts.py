@@ -9,7 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from mail_templated import EmailMessage
 from jwt import ExpiredSignatureError, InvalidSignatureError
 
-from ...utils import EmailThread
+from ...utils import EmailThread, make_activation_token
 from ..serializers import (
     RegistrationSerializer,
     ChangePasswordSerializer,
@@ -33,7 +33,7 @@ class RegistrationView(generics.GenericAPIView):
             email = serializer.validated_data["email"]
             data = {"email": email}
             user_obj = get_object_or_404(User, email=email)
-            token = self.get_tokens_for_user(user_obj)
+            token = make_activation_token(user_obj)
             email_obj = EmailMessage(
                 "email/activation_email.tpl",
                 {"token": token},
@@ -53,9 +53,9 @@ for booking or hosting a room please verify your account",
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def get_tokens_for_user(self, user):
-        refresh = RefreshToken.for_user(user)
-        return str(refresh.access_token)
+    # def get_tokens_for_user(self, user):
+    #     refresh = RefreshToken.for_user(user)
+    #     return str(refresh.access_token)
 
 
 class ChangePasswordApiView(generics.GenericAPIView):
@@ -97,26 +97,35 @@ class ActivationApiView(views.APIView):
     def get(self, request, token, *args, **kwargs):
 
         try:
-            token = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-            user_id = token.get("user_id")
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
+            user_id = payload.get("user_id")
 
         except ExpiredSignatureError:
             return Response(
-                {"details": "Token has been expired"},
+                {"detail": "Token has been expired"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         except InvalidSignatureError:
             return Response(
-                {"details": "Token is not valid"}, status=status.HTTP_400_BAD_REQUEST
+                {"detail": "Token is not valid"}, status=status.HTTP_400_BAD_REQUEST
             )
         
+        except jwt.InvalidTokenError:
+            return Response(
+                {"detail": "token invalid"}, status=400
+            )
+        
+        
+        if payload.get('type') != "activation":
+            return Response({"detail": "token invalid"}, status=400)
+            
         user_obj = get_object_or_404(User, pk=user_id)
         if not user_obj.is_verified:
             user_obj.is_verified = True
             user_obj.save()
         else:
-            return Response({"details": "user is already verified"})
+            return Response({"detail": "user is already verified"})
 
         return redirect(to='accounts:my-profile')
 
@@ -130,7 +139,7 @@ class ActivationResendApiView(generics.GenericAPIView):
         serializer = ActivationResendSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user_obj = serializer.validated_data['user']
-        token = self.get_token_for_user(user_obj)
+        token = make_activation_token(user_obj)
         email_obj = EmailMessage(
             'email/activation_email.tpl',
             {'token': token},
@@ -140,11 +149,11 @@ class ActivationResendApiView(generics.GenericAPIView):
         
         EmailThread(email_obj).start()
         return Response(
-            {"details": "user activation resend successfully"},
+            {"detail": "user activation resend successfully"},
             status=status.HTTP_200_OK,
         )
      
         
-    def get_token_for_user(self, user):
-        refresh = RefreshToken.for_user(user)
-        return str(refresh.access_token)
+    # def get_token_for_user(self, user):
+    #     refresh = RefreshToken.for_user(user)
+    #     return str(refresh.access_token)
