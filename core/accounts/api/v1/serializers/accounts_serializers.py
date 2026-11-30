@@ -58,7 +58,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 class ActivationResendSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
     def validate(self, attrs):
-        email = attrs.get('email')
+        email = attrs.get('email').strip().lower()
         
         try:
             user_obj = User.objects.get(email=email)
