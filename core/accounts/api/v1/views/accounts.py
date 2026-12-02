@@ -13,7 +13,7 @@ from ...utils import EmailThread, make_activation_token
 from ..serializers import (
     RegistrationSerializer,
     ChangePasswordSerializer,
-    ActivationResendSerializer
+    ActivationResendSerializer,
 )
 
 import jwt
@@ -43,13 +43,15 @@ class RegistrationView(generics.GenericAPIView):
 
             EmailThread(email_obj).start()
 
-            return Response({'detail': {
-                "a verification emil sended to your email pleas check your email\
+            return Response(
+                {
+                    "detail": {
+                        "a verification emil sended to your email pleas check your email\
 for booking or hosting a room please verify your account",
-                # data
-                }
-            },
-            status=status.HTTP_201_CREATED
+                        # data
+                    }
+                },
+                status=status.HTTP_201_CREATED,
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -90,8 +92,6 @@ class ChangePasswordApiView(generics.GenericAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-
-
 class ActivationApiView(views.APIView):
 
     def get(self, request, token, *args, **kwargs):
@@ -110,16 +110,13 @@ class ActivationApiView(views.APIView):
             return Response(
                 {"detail": "Token is not valid"}, status=status.HTTP_400_BAD_REQUEST
             )
-        
+
         except jwt.InvalidTokenError:
-            return Response(
-                {"detail": "token invalid"}, status=400
-            )
-        
-        
-        if payload.get('type') != "activation":
             return Response({"detail": "token invalid"}, status=400)
-            
+
+        if payload.get("type") != "activation":
+            return Response({"detail": "token invalid"}, status=400)
+
         user_obj = get_object_or_404(User, pk=user_id)
         if not user_obj.is_verified:
             user_obj.is_verified = True
@@ -127,33 +124,32 @@ class ActivationApiView(views.APIView):
         else:
             return Response({"detail": "user is already verified"})
 
-        return redirect(to='accounts:my-profile')
+        return redirect(to="accounts:my-profile")
 
 
 class ActivationResendApiView(generics.GenericAPIView):
-    
+
     serializer_class = ActivationResendSerializer
-    
+
     def post(self, request, *args, **kwargs):
-        
+
         serializer = ActivationResendSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user_obj = serializer.validated_data['user']
+        user_obj = serializer.validated_data["user"]
         token = make_activation_token(user_obj)
         email_obj = EmailMessage(
-            'email/activation_email.tpl',
-            {'token': token},
-            'admin@admin.com',
-            to=[user_obj.email],    
-        ) 
-        
+            "email/activation_email.tpl",
+            {"token": token},
+            "admin@admin.com",
+            to=[user_obj.email],
+        )
+
         EmailThread(email_obj).start()
         return Response(
             {"detail": "user activation resend successfully"},
             status=status.HTTP_200_OK,
         )
-     
-        
+
     # def get_token_for_user(self, user):
     #     refresh = RefreshToken.for_user(user)
     #     return str(refresh.access_token)
