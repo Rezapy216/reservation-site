@@ -28,3 +28,17 @@ class BookingSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = ["room", "guest", "date_in", "date_out"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+
+        if not (request and request.user and request.user.is_superuser):
+            data.pop("owner_phone_number", None)
+            data.pop("guest_phone_number", None)
+
+        return data
+
+
+class CancelBookingSerializer(serializers.Serializer):
+    booking_id = serializers.IntegerField()
