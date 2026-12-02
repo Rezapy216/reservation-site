@@ -5,9 +5,9 @@ from .models import User
 
 class CustomUserAdmin(UserAdmin):
     model = User
-    list_display = ("phone", "is_verified", "is_staff", "is_active", "is_host")
-    list_filter = ("phone", "is_verified", "is_staff", "is_active", "is_host")
-    searching_fields = ("phone", "email")
+    list_display = ("email", "phone", "is_verified", "is_staff", "is_active", "is_host")
+    list_filter = ("email", "phone", "is_verified", "is_staff", "is_active", "is_host")
+    search_fields = ("phone", "email")
     ordering = ("phone", "is_host")
     filter_horizontal = ("groups", "user_permissions")
 
