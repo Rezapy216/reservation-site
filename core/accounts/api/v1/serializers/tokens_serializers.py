@@ -10,7 +10,7 @@ User = get_user_model()
 
 class CustomAuthTokenSerializer(serializers.Serializer):
     email = serializers.CharField(label=_("Email"), write_only=True)
-    
+
     password = serializers.CharField(
         label=_("Password"),
         style={"input_type": "password"},
@@ -24,9 +24,9 @@ class CustomAuthTokenSerializer(serializers.Serializer):
         password = attrs.get("password")
 
         if username and password:
-            
+
             username = username.strip().lower()
-            
+
             user = authenticate(
                 request=self.context.get("request"),
                 username=username,
@@ -53,8 +53,8 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
 
-        attrs["email"] = attrs["email"].strip().lower()   
-        
+        attrs["email"] = attrs["email"].strip().lower()
+
         validated_data = super().validate(attrs)
         validated_data["phone"] = self.user.phone
         validated_data["email"] = self.user.email
