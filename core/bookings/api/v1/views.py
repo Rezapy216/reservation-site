@@ -6,13 +6,10 @@ from rest_framework.decorators import action
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.db import transaction
 
-from datetime import datetime, timedelta
-
 from .serializers import BookingSerializer, CancelBookingSerializer
-from .permissions import IsAdminOrReadOnly, IsBookingGuest, IsRoomOwner
+from .permissions import IsAdmin, IsBookingGuest, IsRoomOwner
 from .paginations import DefaultPagination
 from .filters import BookingFilter
 from ...models import Booking
@@ -22,7 +19,7 @@ class BookingModelViewSet(viewsets.ModelViewSet):
     queryset = Booking.objects.select_related("room", "guest", "room__owner")
     serializer_class = BookingSerializer
     pagination_class = DefaultPagination
-    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    permission_classes = [IsAuthenticated, IsBookingGuest | IsRoomOwner]
     filter_backends = [DjangoFilterBackend]
     filterset_class = BookingFilter
 
