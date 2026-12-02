@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import permissions, generics
 from rest_framework.viewsets import ModelViewSet
 
-from rooms.models import Room 
+from rooms.models import Room
 from rooms.api.v1.serializers import RoomSerializer
 from bookings.models import Booking
 from bookings.api.v1.serializers import BookingSerializer
@@ -26,18 +26,18 @@ class ProfileApiView(generics.RetrieveUpdateAPIView):
 class MyRoomsApiView(generics.ListAPIView):
     serializer_class = RoomSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get_queryset(self):
-        
-        return Room.objects.filter(owner=self.request.user)\
-            .prefetch_related("bookings", "amenities")
+
+        return Room.objects.filter(owner=self.request.user).prefetch_related(
+            "bookings", "amenities"
+        )
 
 
 class MyBookingsApiView(generics.ListAPIView):
     serializer_class = BookingSerializer
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get_queryset(self):
-        
-        return Booking.objects.filter(guest=self.request.user)\
-            .select_related('room')
+
+        return Booking.objects.filter(guest=self.request.user).select_related("room")
