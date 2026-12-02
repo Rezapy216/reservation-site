@@ -21,7 +21,7 @@ def make_user(phone, email):
         phone=phone,
         email=email,
         password="reza1385",
-        nama="test-case"
+        name="test-case"
     )
     
 
