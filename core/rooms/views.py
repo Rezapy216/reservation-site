@@ -5,7 +5,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from .models import Room
 
 
-
 class HomeView(TemplateView):
     """
     a simple class based view to show home page

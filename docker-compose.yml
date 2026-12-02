@@ -11,6 +11,7 @@ services:
     ports:
       - "8000:8000"
     
+    # for dev and test
     environment:
       - SECRET_KEY=test
       - DEBUG=True

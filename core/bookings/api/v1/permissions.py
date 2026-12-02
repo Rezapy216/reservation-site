@@ -18,3 +18,13 @@ class IsAdminOrReadOnly(permissions.BasePermission):
             return True
         else:
             return False
+
+
+class IsBookingGuest(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.guest == request.user
+
+
+class IsRoomOwner(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.room.owner == request.user

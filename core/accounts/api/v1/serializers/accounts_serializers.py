@@ -15,6 +15,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "phone",
+            "email",
             "name",
             "password",
             "confirm_password",
@@ -52,4 +53,24 @@ class ChangePasswordSerializer(serializers.Serializer):
         except exceptions.ValidationError as e:
             raise serializers.ValidationError({"new_password": list(e.messages)})
 
+        return super().validate(attrs)
+
+
+class ActivationResendSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+
+    def validate(self, attrs):
+        email = attrs.get("email").strip().lower()
+
+        try:
+            user_obj = User.objects.get(email=email)
+        except User.DoesNotExist:
+            raise serializers.ValidationError({"details": "user dose not exist"})
+
+        if user_obj.is_verified:
+            raise serializers.ValidationError(
+                {"details": "user is already activated and verified"}
+            )
+
+        attrs["user"] = user_obj
         return super().validate(attrs)

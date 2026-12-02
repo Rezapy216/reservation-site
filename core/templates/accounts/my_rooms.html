@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Myrooms — My Rooms{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1 class="display-6 fw-bold text-white">My Rooms</h1>
+    <p class="text-white-50 mb-0">The rooms you have put up for rent</p>
+  </div>
+</section>
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">My listed rooms</h2>
+    <a href="/accounts/my-profile/" class="btn btn-outline-secondary btn-sm">Back to profile</a>
+  </div>
+
+  <div id="myRoomsStatus" class="alert alert-info d-none"></div>
+  <div id="myRoomsList" class="row g-3"></div>
+  <nav class="mt-4 d-flex justify-content-center">
+    <button id="myRoomsPrev" class="btn btn-outline-primary btn-sm me-2 d-none">Previous</button>
+    <button id="myRoomsNext" class="btn btn-outline-primary btn-sm d-none">Next</button>
+  </nav>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(function () {
+  var LOGIN_URL = '/accounts/login/?next=/accounts/my-rooms/';
+  var token = localStorage.getItem('rs_access');
+  var $status = $('#myRoomsStatus');
+  var $list = $('#myRoomsList');
+  var nextUrl = null, prevUrl = null;
+
+  if (!token) {
+    window.location.href = LOGIN_URL;
+    return;
+  }
+
+  function authHeaders() {
+    return { 'Authorization': 'Bearer ' + token };
+  }
+
+  function showStatus(msg, type) {
+    $status.removeClass('d-none alert-info alert-danger')
+      .addClass(type || 'alert-info').text(msg);
+  }
+
+  function renderRoom(room) {
+    var active = room.is_active
+      ? '<span class="badge bg-success">Active</span>'
+      : '<span class="badge bg-secondary">Inactive</span>';
+    var amenities = (room.amenities || []).map(function (a) {
+      return '<span class="badge text-bg-light border me-1">' + $('<span>').text(a.name).html() + '</span>';
+    }).join('');
+
+    return $('<div class="col-md-6 col-lg-4"></div>').append(
+      $('<div class="card h-100 shadow-sm border-0 p-3"></div>').append(
+        $('<h6 class="mb-1"></h6>').append(
+          $('<a class="text-decoration-none"></a>')
+            .attr('href', room.absolute_url || '#')
+            .text(room.name)
+        ),
+        $('<div class="small text-muted mb-2"></div>').html(
+          '<i class="bi bi-people"></i> Up to ' + room.permitted_guests + ' guests'
+        ),
+        $('<div class="mb-2"></div>').html(active),
+        $('<div class="mb-2"></div>').html(amenities),
+        $('<div class="fw-bold"></div>').text('$' + room.pay_per_night + ' / night')
+      )
+    );
+  }
+
+  function loadRooms(url) {
+    showStatus('Loading...', 'alert-info');
+    $list.empty();
+
+    $.ajax({
+      url: url,
+      method: 'GET',
+      cache: false,
+      headers: authHeaders(),
+      success: function (data) {
+        var rooms = data.results || [];
+        nextUrl = data.links ? data.links.next : null;
+        prevUrl = data.links ? data.links.previous : null;
+
+        $('#myRoomsNext').toggleClass('d-none', !nextUrl);
+        $('#myRoomsPrev').toggleClass('d-none', !prevUrl);
+
+        if (!rooms.length) {
+          showStatus('You have not listed any rooms yet.', 'alert-info');
+          return;
+        }
+        $status.addClass('d-none');
+        rooms.forEach(function (r) { $list.append(renderRoom(r)); });
+      },
+      error: function (xhr) {
+        if (xhr.status === 401) {
+          localStorage.removeItem('rs_access');
+          localStorage.removeItem('rs_refresh');
+          localStorage.removeItem('rs_user');
+          window.location.href = LOGIN_URL;
+        } else {
+          showStatus('Could not load your rooms. Please try again.', 'alert-danger');
+        }
+      }
+    });
+  }
+
+  // ابتدا id کاربر را از پروفایل می‌گیریم، بعد اتاق‌های همان کاربر را فیلتر می‌کنیم
+  $.ajax({
+    url: '/accounts/api/v1/profile/',
+    method: 'GET',
+    cache: false,
+    headers: authHeaders(),
+    success: function (data) {
+      var p = (data && data.profile) || (data && data.user) || data || {};
+      if (!p.id) {
+        showStatus('Could not identify your account.', 'alert-danger');
+        return;
+      }
+      loadRooms('/api/v1/room/?owner=' + encodeURIComponent(p.id));
+    },
+    error: function (xhr) {
+      if (xhr.status === 401) {
+        window.location.href = LOGIN_URL;
+      } else {
+        showStatus('Could not load your profile. Please try again.', 'alert-danger');
+      }
+    }
+  });
+
+  $('#myRoomsNext').on('click', function () { if (nextUrl) loadRooms(nextUrl); });
+  $('#myRoomsPrev').on('click', function () { if (prevUrl) loadRooms(prevUrl); });
+});
+</script>
+{% endblock %}
