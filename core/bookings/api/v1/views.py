@@ -29,7 +29,7 @@ class BookingModelViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Booking.objects.select_related("room", "guest", "room__owner")
         user = self.request.user
-        if user.is_staff:
+        if user.is_staff or user.is_superuser:
             return qs
         return qs.filter(Q(guest=user) | Q(room__owner=user))
 
@@ -67,5 +67,5 @@ class BookingModelViewSet(viewsets.ModelViewSet):
 
         return Response(
             BookingSerializer(booking, context={"request": request}).data,
-            status=status.HTTP_204_NO_CONTENT,
+            status=status.HTTP_200_OK,
         )
