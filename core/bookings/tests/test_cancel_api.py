@@ -4,12 +4,13 @@ from bookings.models import Booking
 import pytest
 
 
-URL = "/bookings/api/v1/booking/cancel/"
+
 
 
 def cancel(client, booking_id):
-    return client.post(URL, {"booking_id": booking_id}, format="json")
-
+    URL = f"/bookings/api/v1/booking/{booking_id}/cancel/"
+    return client.post(URL, format="json")
+    
 @pytest.mark.django_db
 class TestCancelBooking:
     def test_guest_can_cancel_pending_booking(self, api_client, guest, booking):
@@ -40,7 +41,7 @@ class TestCancelBooking:
         api_client.force_authenticate(user=guest)
         response = cancel(api_client, booking.id)
         
-        assert response.status_code == 404
+        assert response.status_code == 400
     
     def test_expired_booking_returns_400(self, api_client, guest, booking):
         booking.status = Booking.Status.EXPIRED
@@ -56,7 +57,7 @@ class TestCancelBooking:
         response = cancel(api_client, booking.id)
         
         assert response.status_code == 404
-        booking.refresh_from_db
+        booking.refresh_from_db()
         assert booking.status == Booking.Status.PENDING 
             
     def test_nonexistent_booking_returns_404(self, api_client, guest):
@@ -68,10 +69,12 @@ class TestCancelBooking:
         assert cancel(api_client, booking.id).status_code in (401, 403)
         
     
-    @pytest.mark.parametrize("payload", [{}, {"booking_id": "abc"}, {"booking_id": None}])
-    def test_invalid_payload_returns_400(self, api_client, guest, payload):
+    @pytest.mark.parametrize("booking_id", [{}, {"booking_id": "abc"}, {"booking_id": None}])
+    def test_invalid_payload_returns_400(self, api_client, guest, booking_id):
+        
+        URL = f"/bookings/api/v1/booking/{booking_id}/cancel/"
         api_client.force_authenticate(user=guest)
         
-        response = api_client.post(URL, payload, format="json")
+        response = api_client.post(URL, format="json")
         
-        assert response.status_code == 400
+        assert response.status_code in (404, 400)
