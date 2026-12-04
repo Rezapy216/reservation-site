@@ -63,13 +63,9 @@ class BookingModelViewSet(
     def cancel(self, request, pk=None):
 
         with transaction.atomic():
-            try:
-                booking = self.get_object()
-            except:
-                return Response(
-                    {"detail": "booking dos not excite!"},
-                    status=status.HTTP_404_NOT_FOUND               
-                )
+
+            booking = self.get_object()
+
             self.check_object_permissions(request=request, obj=booking)
 
             if booking.status not in (
