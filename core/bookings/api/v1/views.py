@@ -47,9 +47,11 @@ class BookingModelViewSet(
             return qs
         return qs.filter(Q(guest=user) | Q(room__owner=user))
 
+
+# ----- cancel booking action ------
     @swagger_auto_schema(
         request_body=None,
-        responses={200: BookingSerializer()} # اضافه کردن پرانتز برای نمونه‌سازی
+        responses={200: BookingSerializer} 
     )
     @action(
         detail=True,
@@ -61,11 +63,13 @@ class BookingModelViewSet(
     def cancel(self, request, pk=None):
 
         with transaction.atomic():
-            booking = get_object_or_404(
-                self.get_queryset().exclude(status=Booking.Status.CANCELLED),
-                pk=pk,
-            )
-
+            try:
+                booking = self.get_object()
+            except:
+                return Response(
+                    {"detail": "booking dos not excite!"},
+                    status=status.HTTP_404_NOT_FOUND               
+                )
             self.check_object_permissions(request=request, obj=booking)
 
             if booking.status not in (
@@ -86,10 +90,12 @@ class BookingModelViewSet(
         )
 
     
+    
+    # ----- confirm booking action ------
     @swagger_auto_schema(
         request_body=None,
-        responses={200: BookingSerializer()} # اضافه کردن پرانتز برای نمونه‌سازی
-    )
+        responses={200: BookingSerializer})
+    
     @action(
         detail=True,
         methods=["post"],
