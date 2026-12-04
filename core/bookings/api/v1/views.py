@@ -1,51 +1,69 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets, mixins, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
+
+from drf_yasg.utils import swagger_auto_schema
 
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 
-from .serializers import BookingSerializer, CancelBookingSerializer
+from .serializers import BookingSerializer, BookingCreateSerializer #CancelBookingSerializer 
 from .permissions import IsAdmin, IsBookingGuest, IsRoomOwner
 from .paginations import DefaultPagination
 from .filters import BookingFilter
 from ...models import Booking
 
 
-class BookingModelViewSet(viewsets.ModelViewSet):
+class BookingModelViewSet(
+    viewsets.GenericViewSet, # POST /bookings/
+    mixins.RetrieveModelMixin, # GET /bookings/{id}
+    mixins.ListModelMixin, # GET /bookings/
+    mixins.CreateModelMixin,
+):
     queryset = Booking.objects.select_related("room", "guest", "room__owner")
-    serializer_class = BookingSerializer
     pagination_class = DefaultPagination
-    permission_classes = [IsAuthenticated, IsBookingGuest | IsRoomOwner]
+    permission_classes = [IsAuthenticated, (IsAdmin | IsBookingGuest | IsRoomOwner)]
     filter_backends = [DjangoFilterBackend]
     filterset_class = BookingFilter
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return BookingCreateSerializer
+        return BookingSerializer
+        
+        
 
     def get_queryset(self):
         qs = Booking.objects.select_related("room", "guest", "room__owner")
         user = self.request.user
+        
+        if not user.is_authenticated:
+            return qs.none()    
+        
         if user.is_staff or user.is_superuser:
             return qs
         return qs.filter(Q(guest=user) | Q(room__owner=user))
 
+    @swagger_auto_schema(
+        request_body=None,
+        responses={200: BookingSerializer()} # اضافه کردن پرانتز برای نمونه‌سازی
+    )
     @action(
-        detail=False,
+        detail=True,
         methods=["post"],
         url_path="cancel",
-        permission_classes=[IsAuthenticated, IsBookingGuest],
-        serializer_class=CancelBookingSerializer,
+        permission_classes=[IsAuthenticated, IsAdmin | IsBookingGuest | IsRoomOwner],
+
     )
-    def cancel(self, request):
-        serializer = CancelBookingSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        booking_id = serializer.validated_data["booking_id"]
+    def cancel(self, request, pk=None):
 
         with transaction.atomic():
             booking = get_object_or_404(
                 self.get_queryset().exclude(status=Booking.Status.CANCELLED),
-                pk=booking_id,
+                pk=pk,
             )
 
             self.check_object_permissions(request=request, obj=booking)
@@ -66,3 +84,46 @@ class BookingModelViewSet(viewsets.ModelViewSet):
             BookingSerializer(booking, context={"request": request}).data,
             status=status.HTTP_200_OK,
         )
+
+    
+    @swagger_auto_schema(
+        request_body=None,
+        responses={200: BookingSerializer()} # اضافه کردن پرانتز برای نمونه‌سازی
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="confirm",
+        permission_classes=[IsAuthenticated, IsAdmin | IsRoomOwner],
+    )
+    def confirm(self, request, pk=None):
+        with transaction.atomic():
+            booking = self.get_object()   
+            
+            self.check_object_permissions(request=request, obj=booking)
+            
+            if booking.status == Booking.Status.CONFIRMED:
+                return Response(
+                    {"detail": "This booking already has been confirmed"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            if booking.status != Booking.Status.PENDING:
+                return Response(
+                    {"detail": "This booking can't be confirmed"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+
+
+
+            booking.status = Booking.Status.CONFIRMED
+            booking.save(update_fields=["status"])            
+            
+
+            
+        return Response(
+            BookingSerializer(booking, context={"request": request}).data,
+            status=status.HTTP_200_OK,
+        )
+            
