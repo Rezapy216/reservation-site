@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from rest_framework.reverse import reverse
+
 from ...models import Amenity, Room, Picture
 
 
@@ -44,3 +45,10 @@ class RoomSerializer(serializers.ModelSerializer):
             data.pop("absolute_url", None)
 
         return data
+
+
+class RoomCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Room
+        fields = ["owner", "name", "permitted_guests", "pay_per_night", "amenities"]
+        read_only_fields = ["owner"]
