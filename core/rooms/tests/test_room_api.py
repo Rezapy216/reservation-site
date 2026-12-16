@@ -14,8 +14,7 @@ class TestRoomApi:
         assert response.status_code == 200
 
     def test_get_room_with_anonyms_user_returns_401(self, api_client):
-    
+
         url = reverse("rooms:api-v1:room-list")
         response = api_client.get(url)
         assert response.status_code == 401
-    
