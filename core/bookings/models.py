@@ -44,9 +44,6 @@ class Booking(models.Model):
             ),
         ]
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).select_related("room__hotel", "guest")
-
     @property
     def nights(self):
         return (self.date_out - self.date_in).days
