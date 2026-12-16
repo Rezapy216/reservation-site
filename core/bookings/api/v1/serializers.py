@@ -13,9 +13,7 @@ class BookingSerializer(serializers.ModelSerializer):
     owner_phone_number = serializers.CharField(
         source="room.owner.phone", read_only=True
     )
-    guest_phone_number = serializers.CharField(
-        source="guest.phone", read_only=True
-    )
+    guest_phone_number = serializers.CharField(source="guest.phone", read_only=True)
 
     class Meta:
         model = Booking
@@ -49,7 +47,11 @@ class BookingSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         request = self.context.get("request")
 
-        if not (request and request.user and (request.user.is_superuser or request.user.is_staff)):
+        if not (
+            request
+            and request.user
+            and (request.user.is_superuser or request.user.is_staff)
+        ):
             data.pop("owner_phone_number", None)
             data.pop("guest_phone_number", None)
 
@@ -66,30 +68,34 @@ class BookingCreateSerializer(serializers.ModelSerializer):
         """Validate booking data before creation."""
 
         if not data.get("room"):
-            raise serializers.ValidationError({
-                "room": "Room is required for booking",
-            })
+            raise serializers.ValidationError(
+                {
+                    "room": "Room is required for booking",
+                }
+            )
 
         # Check date logic
         date_in = data.get("date_in")
         date_out = data.get("date_out")
 
         if date_in and date_out and date_in >= date_out:
-            raise serializers.ValidationError({
-                "date_out": "date-out date must be after date-in date."
-            })
+            raise serializers.ValidationError(
+                {"date_out": "date-out date must be after date-in date."}
+            )
 
         # check number of people
         room = data.get("room")
         number_of_people = data.get("number_of_people")
 
         if room and number_of_people and number_of_people > room.permitted_guests:
-            raise serializers.ValidationError({
-                "number_of_people": (
-                    f"Room capacity is {room.permitted_guests} "
-                    f"cannot book for {number_of_people} people."
-                )
-            })
+            raise serializers.ValidationError(
+                {
+                    "number_of_people": (
+                        f"Room capacity is {room.permitted_guests} "
+                        f"cannot book for {number_of_people} people."
+                    )
+                }
+            )
 
         # Check for overlapping booking
         if room and date_in and date_out:
@@ -104,7 +110,9 @@ class BookingCreateSerializer(serializers.ModelSerializer):
                 date_in__lt=date_out,
             )
             if overlapping.filter(status=Booking.Status.CONFIRMED).exists():
-                raise serializers.ValidationError("room already booked in that timeline")
+                raise serializers.ValidationError(
+                    "room already booked in that timeline"
+                )
             if overlapping.exists():
                 raise serializers.ValidationError("room is pending by another user")
 
