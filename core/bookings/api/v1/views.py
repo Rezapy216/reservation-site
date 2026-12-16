@@ -10,7 +10,10 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.shortcuts import get_object_or_404
 from django.db import transaction
 
-from .serializers import BookingSerializer, BookingCreateSerializer #CancelBookingSerializer 
+from .serializers import (
+    BookingSerializer,
+    BookingCreateSerializer,
+)  # CancelBookingSerializer
 from .permissions import IsAdmin, IsBookingGuest, IsRoomOwner
 from .paginations import DefaultPagination
 from .filters import BookingFilter
@@ -18,9 +21,9 @@ from ...models import Booking
 
 
 class BookingModelViewSet(
-    viewsets.GenericViewSet, # POST /bookings/
-    mixins.RetrieveModelMixin, # GET /bookings/{id}
-    mixins.ListModelMixin, # GET /bookings/
+    viewsets.GenericViewSet,  # POST /bookings/
+    mixins.RetrieveModelMixin,  # GET /bookings/{id}
+    mixins.ListModelMixin,  # GET /bookings/
     mixins.CreateModelMixin,
 ):
     queryset = Booking.objects.select_related("room", "guest", "room__owner")
@@ -33,32 +36,25 @@ class BookingModelViewSet(
         if self.action == "create":
             return BookingCreateSerializer
         return BookingSerializer
-        
-        
 
     def get_queryset(self):
         qs = Booking.objects.select_related("room", "guest", "room__owner")
         user = self.request.user
-        
+
         if not user.is_authenticated:
-            return qs.none()    
-        
+            return qs.none()
+
         if user.is_staff or user.is_superuser:
             return qs
         return qs.filter(Q(guest=user) | Q(room__owner=user))
 
-
-# ----- cancel booking action ------
-    @swagger_auto_schema(
-        request_body=None,
-        responses={200: BookingSerializer} 
-    )
+    # ----- cancel booking action ------
+    @swagger_auto_schema(request_body=None, responses={200: BookingSerializer})
     @action(
         detail=True,
         methods=["post"],
         url_path="cancel",
         permission_classes=[IsAuthenticated, IsAdmin | IsBookingGuest | IsRoomOwner],
-
     )
     def cancel(self, request, pk=None):
 
@@ -85,13 +81,8 @@ class BookingModelViewSet(
             status=status.HTTP_200_OK,
         )
 
-    
-    
     # ----- confirm booking action ------
-    @swagger_auto_schema(
-        request_body=None,
-        responses={200: BookingSerializer})
-    
+    @swagger_auto_schema(request_body=None, responses={200: BookingSerializer})
     @action(
         detail=True,
         methods=["post"],
@@ -100,32 +91,35 @@ class BookingModelViewSet(
     )
     def confirm(self, request, pk=None):
         with transaction.atomic():
-            booking = self.get_object()   
-            
+            booking = self.get_object()
+
             self.check_object_permissions(request=request, obj=booking)
-            
+
             if booking.status == Booking.Status.CONFIRMED:
                 return Response(
                     {"detail": "This booking already has been confirmed"},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
-            
+
+            if request.user != booking.room.owner and not (
+                request.user.is_staff or request.user.is_superuser
+            ):
+
+                return Response(
+                    {"detail": "only the owner can confirm this booking"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
             if booking.status != Booking.Status.PENDING:
                 return Response(
                     {"detail": "This booking can't be confirmed"},
-                    status=status.HTTP_400_BAD_REQUEST
+                    status=status.HTTP_400_BAD_REQUEST,
                 )
 
-
-
-
             booking.status = Booking.Status.CONFIRMED
-            booking.save(update_fields=["status"])            
-            
+            booking.save(update_fields=["status"])
 
-            
         return Response(
             BookingSerializer(booking, context={"request": request}).data,
             status=status.HTTP_200_OK,
         )
-            
