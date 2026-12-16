@@ -6,9 +6,10 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from bookings.models import Booking
-from rooms.models import Room
+from rooms.models import Room, Amenity
 
 User = get_user_model()
+
 
 @pytest.fixture
 def api_client():
@@ -20,10 +21,11 @@ def make_user(phone, email):
     return User.objects.create_user(
         phone=phone,
         email=email,
-        password="reza1385",
-        name="test-case"
+        password="test@1234",
+        # confirm_password="test@1234",
+        name="test-case",
     )
-    
+
 
 @pytest.fixture
 def host(db):
@@ -36,18 +38,39 @@ def guest(db):
 
 
 @pytest.fixture
-def other_user(db):
-    return make_user("09120000003", "other@test.com")
+def regular_user(db):
+    # is not necessary to be unauthenticated or unauthorized
+    return make_user("09120000003", "regular@test.com")
 
 
 @pytest.fixture
-def room(host):
-    return Room.objects.create(
+def user_payload(db):
+    return {
+        "phone": "09120000004",
+        "email": "user@test.com",
+        "name": "test-case-user",
+        "password": "test@1234",
+        "confirm_password": "test@1234",
+    }
+
+
+@pytest.fixture
+def amenity(db):
+    return Amenity.objects.create(name="test-amenity")
+
+
+@pytest.fixture
+def room(host, amenity):
+    room = Room.objects.create(
         owner=host,
         name="room-test-case",
         pay_per_night=299,
-        permitted_guests=3
+        permitted_guests=3,
     )
+
+    room.amenities.set([amenity])
+
+    return room
 
 
 @pytest.fixture
@@ -59,5 +82,5 @@ def booking(room, guest):
         guest=guest,
         date_in=today + timedelta(days=5),
         date_out=today + timedelta(days=80),
-        number_of_people=2
+        number_of_people=2,
     )
