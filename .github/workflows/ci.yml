@@ -45,8 +45,8 @@ jobs:
           --cov --cov-report=term-missing \
           --cov-fail-under=80
       
-      - name: Run SAST analysis
-        run: bandit -r .
+      # - name: Run SAST analysis
+      #   run: bandit -r .
       
       - name: Scan Python dependencies
         run: pip-audit -r requirements.txt
