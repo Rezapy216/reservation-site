@@ -28,5 +28,5 @@ class RoomsListView(ListView):
     ordering = "-pay_per_night"
 
 
-class RoomDetailView(LoginRequiredMixin, DetailView):
+class RoomDetailView(DetailView):
     model = Room

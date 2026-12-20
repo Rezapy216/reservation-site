@@ -8,7 +8,7 @@ from .forms import BookingForm
 from rooms.models import Room
 
 
-class BookingCreateView(LoginRequiredMixin, CreateView):
+class BookingCreateView(CreateView):
     model = Booking
     form_class = BookingForm
     template_name = "bookings/booking_form.html"
