@@ -35,6 +35,8 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Run tests
+        env:
+          DJANGO_SETTINGS_MODULE: core.settings
         run: |
           pytest . -v \
           --cov --cov-report=term-missing \
