@@ -18,5 +18,8 @@ PyJWT
 black
 flake8
 pytest
+pytest-cov
 pytest-django
 faker
+bandit
+pip-audit
