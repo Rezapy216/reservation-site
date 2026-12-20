@@ -37,6 +37,7 @@ jobs:
       - name: Run tests
         working-directory: core
         env:
+          DEBUG: "True"
           SECRET_KEY: "ci-test-secret-key-not-for-production"
           DJANGO_SETTINGS_MODULE: core.settings
         run: |
