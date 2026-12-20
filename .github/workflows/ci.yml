@@ -1,0 +1,124 @@
+name: Django CI Pipeline
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  ci:
+    name: Validate, Build and Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: |
+          python -m pytest . -v \
+          --cov --cov-report=term-missing \
+          --cov-fail-under=80
+      
+      - name: Run SAST analysis
+        run: bandit -r .
+      
+      - name: Scan Python dependencies
+        run: pip-audit -r requirements.txt
+
+      - name: Prepare image metadata
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+
+      - name: Setup QEMU
+        run: |
+          docker run --privileged --rm \
+            tonistiigi/binfmt --install arm64
+
+      - name: Setup Docker Buildx
+        run: |
+          docker buildx create --name ci-builder \
+            --driver docker-container --use
+          docker buildx inspect --bootstrap
+
+      - name: Build AMD64 image
+        run: |
+          docker buildx build --platform linux/amd64 \
+            --tag "$IMAGE:$TAG-amd64" --load .
+
+      - name: Build ARM64 image
+        run: |
+          docker buildx build --platform linux/arm64 \
+            --tag "$IMAGE:$TAG-arm64" --load .
+  
+      - name: Test container images
+        run: |
+          docker run --rm --platform linux/amd64 \
+            "$IMAGE:$TAG-amd64" \
+            python -c "from app.main import app"
+          docker run --rm --platform linux/arm64 \
+            "$IMAGE:$TAG-arm64" \
+            python -c "from app.main import app"
+
+      - name: Login to GHCR
+        if: >- 
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch')
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io \
+            --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push architecture-specific images
+        if: >- 
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch')
+        run: |
+          docker push "$IMAGE:$TAG-amd64"
+          docker push "$IMAGE:$TAG-arm64"
+
+      - name: Publish multi-platform image
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch')
+        run: |
+          docker buildx imagetools create \
+            --tag "$IMAGE:$TAG" --tag "$IMAGE:latest" \
+            "$IMAGE:$TAG-amd64" "$IMAGE:TAG-arm64"
+          
+      - name: Verify published manifest
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' ||
+          github.event_name == 'workflow_dispatch')
+        run: docker buildx imagetools inspect "$IMAGE:$TAG"
+
+      - name: Cleanup registry credentials
+        if: always()
+        run: docker logout ghcr.io
