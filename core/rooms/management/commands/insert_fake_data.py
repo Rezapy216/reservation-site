@@ -18,7 +18,7 @@ class Command(BaseCommand):
 
             user = User.objects.create_user(
                 phone=self.phone,
-                password="test12345",
+                password="test12345", # nosec B106
                 email=self.fake.email(),
                 name=self.fake.name(),
             )
@@ -27,7 +27,7 @@ class Command(BaseCommand):
 
             user = User.objects.create_user(
                 phone=self.phone,
-                password="test12345",
+                password="test12345", # nosec B106
                 email=self.fake.email(),
                 name=self.fake.name(),
             )
