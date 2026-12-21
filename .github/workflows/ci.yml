@@ -82,10 +82,10 @@ jobs:
         run: |
           docker run --rm --platform linux/amd64 \
             "$IMAGE:$TAG-amd64" \
-            python -c "from app.main import app"
+            python manage.py check
           docker run --rm --platform linux/arm64 \
             "$IMAGE:$TAG-arm64" \
-            python -c "from app.main import app"
+            python manage.py check
 
       - name: Login to GHCR
         if: >- 
