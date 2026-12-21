@@ -24,8 +24,7 @@ def make_user(phone, email):
     return User.objects.create_user(
         phone=phone,
         email=email,
-        password="test@1234",
-        # confirm_password="test@1234",
+        password="test@1234", # nosec B106
         name="test-case",
     )
 
@@ -52,8 +51,8 @@ def user_payload(db):
         "phone": "09120000004",
         "email": "user@test.com",
         "name": "test-case-user",
-        "password": "test@1234",
-        "confirm_password": "test@1234",
+        "password": "test@1234", # nosec B105
+        "confirm_password": "test@1234", # nosec B105
     }
 
 
