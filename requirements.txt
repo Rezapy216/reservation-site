@@ -4,7 +4,6 @@ python-decouple
 Pillow
 djangorestframework==3.18.2
 django-debug-toolbar
-
 # third party modules
 markdown
 django-mail-templated
@@ -12,7 +11,6 @@ django-filter
 drf-yasg[validation]
 djangorestframework-simplejwt
 PyJWT
-
 # refactoring and tests
 black
 flake8
