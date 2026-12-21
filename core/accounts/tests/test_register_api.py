@@ -42,7 +42,7 @@ class TestRegistrationApi:
     def test_register_with_mismatched_password_returns_400(
         self, api_client, user_payload
     ):
-        user_payload["confirm_password"] = "mismatch@password1234"
+        user_payload["confirm_password"] = "mismatch@password1234" # nosec B105
         response = register(api_client, user_payload)
 
         assert response.status_code == 400
@@ -58,7 +58,7 @@ class TestRegistrationApi:
         assert response.status_code == 400
 
     def test_register_with_weak_password_returns_400(self, api_client, user_payload):
-        user_payload["password"] = "123"
-        user_payload["confirm_password"] = "123"
+        user_payload["password"] = "123" # nosec B105
+        user_payload["confirm_password"] = "123" # nosec B105
         response = register(api_client, user_payload)
         assert response.status_code == 400
